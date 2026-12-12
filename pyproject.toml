@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "talent-scout"
+version = "0.1.0"
+description = "Talent market intelligence agent: intake, job-posting analysis, and hiring briefs."
+requires-python = ">=3.11"
+dependencies = [
+    "langgraph>=0.3",
+    "langchain>=0.3",
+    "langchain-core>=0.3",
+    "langchain-google-genai",
+    "langchain-anthropic",
+    "langchain-openai",
+    "langgraph-checkpoint-sqlite>=2.0",
+    "pydantic>=2",
+    "pydantic-settings",
+    "httpx",
+    "python-dotenv",
+    "fastapi",
+    "uvicorn",
+    "rich",
+    "pytest",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,10 @@
+Joveo_Talent_Agent_Assessment.pdf
+.env
+!.env.example
+*.db
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+build/
+dist/

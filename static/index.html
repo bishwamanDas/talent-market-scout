@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talent Market Scout</title>
+<style>
+  :root{
+    --bg:#faf6ee; --surface:#fffcf5; --surface-2:#f3ecdd; --ink:#1d1a15; --muted:#6b6355;
+    --accent:#0f6b5c; --accent-ink:#ffffff; --accent-soft:#e2efea; --line:#d9cfba;
+    --ok:#0f6b5c; --warn:#9a6a12; --bad:#b42318; --radius:14px; --radius-sm:9px;
+    --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+    --sans:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{overflow-x:clip}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.5;font-size:16px}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+  h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.15;margin:0}
+  p{margin:0}
+  .wrap{max-width:1040px;margin:0 auto;padding:24px 20px 56px}
+  header.masthead{border-bottom:3px double var(--ink);padding:8px 0 18px;margin-bottom:20px}
+  .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:8px}
+  header.masthead h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.01em}
+  .standfirst{color:var(--muted);max-width:62ch;margin-top:8px}
+  .meta-line{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:12px;font-size:14px;color:var(--muted)}
+  .saved{font-weight:600;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px 12px}
+  section.card,form.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:20px}
+  section.card h2,form.card h2{font-size:24px;margin-bottom:14px}
+  label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+  label:first-child{margin-top:0}
+  input[type="text"],input[type="number"]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:#fff;color:var(--ink);font:inherit}
+  input[type="text"]::placeholder{color:#9a907c}
+  .field-row{display:grid;gap:0 16px}
+  .check{display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-weight:500}
+  .check input{width:18px;height:18px;margin-top:2px;accent-color:var(--accent)}
+  button{font:inherit;font-weight:700;border-radius:var(--radius-sm);padding:10px 18px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+  button.secondary{background:var(--surface);color:var(--accent)}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  ol#steps{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0 0 20px;padding:0;counter-reset:step}
+  ol#steps li{counter-increment:step;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 10px;font-size:14px;color:var(--muted)}
+  ol#steps li::before{content:counter(step) ". ";font-weight:700;color:var(--accent)}
+  ol#steps li[aria-current="step"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+  ol#steps li[aria-current="step"]::before{color:var(--accent-ink)}
+  #err{color:var(--bad);font-weight:600;margin:0 0 16px}
+  #err:empty{display:none}
+  .pill{display:inline-block;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:3px 12px;font-weight:700;font-size:14px;text-transform:capitalize}
+  #briefSummary{font-family:var(--serif);font-size:20px;line-height:1.45;margin:12px 0 20px;max-width:72ch}
+  .kpis{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:20px}
+  .kpi{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px 16px}
+  .kpi .k-label{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .kpi .k-value{font-family:var(--serif);font-size:30px;line-height:1.2;margin-top:4px}
+  .brief-grid{display:grid;grid-template-columns:1fr;gap:20px}
+  .brief-grid h3{font-size:19px;margin-bottom:10px}
+  ul.clean{margin:0;padding-left:20px}
+  ul.clean li{margin-bottom:10px}
+  .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 9px;margin-left:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);vertical-align:1px}
+  .tag.conf-high{color:var(--ok);border-color:var(--ok)}
+  .tag.conf-medium{color:var(--warn);border-color:var(--warn)}
+  .tag.conf-low{color:var(--bad);border-color:var(--bad)}
+  details{border-top:1px solid var(--line);margin-top:20px;padding-top:14px}
+  details summary{font-weight:700;cursor:pointer}
+  details pre{white-space:pre-wrap;word-break:break-word;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px;font-size:13px;line-height:1.55;overflow-x:auto}
+  .hint{color:var(--muted);font-size:14px;margin-bottom:10px}
+  .reason{margin-bottom:8px}
+  @media (min-width:640px){.field-row{grid-template-columns:2fr 1fr}.kpis{grid-template-columns:repeat(3,1fr)}}
+  @media (min-width:900px){.brief-grid{grid-template-columns:1.4fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <p class="eyebrow">Operate · Market intelligence</p>
+    <h1>Talent Market Scout</h1>
+    <p class="standfirst">Describe the role and market you want to understand. The scout clarifies ambiguity, proposes a search plan, fetches live postings, and returns a sourced market brief.</p>
+    <div class="meta-line"><span class="saved">Saved currency: <span id="savedCurrency">—</span></span><span id="healthNote">Checking service…</span></div>
+  </header>
+
+  <form id="intakeForm" class="card">
+    <h2>Intake</h2>
+    <div class="field-row">
+      <div>
+        <label for="request">Role and market</label>
+        <input id="request" name="request" type="text" placeholder="Data Analyst, Bangalore" required autocomplete="off">
+      </div>
+      <div>
+        <label for="userId">User ID</label>
+        <input id="userId" name="userId" type="text" value="default" autocomplete="off">
+      </div>
+    </div>
+    <label class="check" for="confirmPlan"><input id="confirmPlan" name="confirmPlan" type="checkbox"> <span>Review search plan before fetching</span></label>
+    <div class="actions"><button id="startBtn" type="submit">Run scout</button></div>
+  </form>
+
+  <ol id="steps" aria-label="Run progress">
+    <li data-step="intake">Intake</li>
+    <li data-step="clarify">Clarify</li>
+    <li data-step="plan">Plan</li>
+    <li data-step="fetch">Fetch</li>
+    <li data-step="analysis">Batch analysis</li>
+    <li data-step="brief">Market brief</li>
+  </ol>
+
+  <p id="err" role="alert"></p>
+
+  <section id="hitl" class="card" hidden>
+    <h2 id="hitlTitle">Input needed</h2>
+    <p id="hitlHint" class="hint"></p>
+    <form id="hitlForm">
+      <div id="hitlFields"></div>
+      <div class="actions"><button id="hitlSubmit" type="submit">Submit</button></div>
+    </form>
+  </section>
+
+  <section id="brief" class="card" hidden>
+    <p><span id="outlookPill" class="pill">—</span></p>
+    <h2 class="hint" style="font-family:var(--serif);color:var(--ink);margin-top:12px">Market brief</h2>
+    <p id="briefSummary"></p>
+
+    <div class="kpis" aria-label="Key figures">
+      <div class="kpi"><div class="k-label">Postings analysed</div><div class="k-value" id="kpiPostings">—</div></div>
+      <div class="kpi"><div class="k-label">Pay disclosure</div><div class="k-value" id="kpiPay">—</div></div>
+      <div class="kpi"><div class="k-label">Median salary</div><div class="k-value" id="kpiSalary">—</div></div>
+    </div>
+
+    <div class="brief-grid">
+      <div>
+        <h3>Insights</h3>
+        <ul id="insightsList" class="clean"></ul>
+      </div>
+      <div>
+        <h3>Recommendations</h3>
+        <ul id="recommendationsList" class="clean"></ul>
+      </div>
+    </div>
+
+    <details>
+      <summary>Run notes</summary>
+      <ul id="runNotes" class="clean"></ul>
+      <pre id="briefMarkdown"></pre>
+    </details>
+
+    <div class="actions">
+      <button id="downloadJson" type="button" class="secondary" disabled>Download JSON</button>
+      <button id="downloadMd" type="button" class="secondary" disabled>Download Markdown (MD)</button>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let threadId = null;
+let lastData = null;
+let hitlType = null;
+let currentPlan = null;
+
+function setStep(name) {
+  document.querySelectorAll("#steps li").forEach((li) => {
+    if (li.dataset.step === name) { li.setAttribute("aria-current", "step"); }
+    else { li.removeAttribute("aria-current"); }
+  });
+}
+function showError(msg) { $("err").textContent = msg || ""; }
+function clearEl(node) { while (node.firstChild) { node.removeChild(node.firstChild); } }
+function makeEl(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) { node.className = cls; }
+  if (text !== undefined && text !== null) { node.textContent = String(text); }
+  return node;
+}
+function pick(obj, names) {
+  if (!obj || typeof obj !== "object") { return undefined; }
+  for (const n of names) { if (obj[n] !== undefined && obj[n] !== null) { return obj[n]; } }
+  const lower = {};
+  Object.keys(obj).forEach((k) => { lower[k.toLowerCase()] = obj[k]; });
+  for (const n of names) { const v = lower[n.toLowerCase()]; if (v !== undefined && v !== null) { return v; } }
+  return undefined;
+}
+function asText(v) {
+  if (v === null || v === undefined) { return ""; }
+  if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") { return String(v); }
+  return String(pick(v, ["text", "insight", "title", "summary", "detail", "action", "recommendation", "name"]) || "");
+}
+function fmtInt(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.round(n).toLocaleString("en-IN") : "—";
+}
+function fmtPercent(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) { return "—"; }
+  const pct = Math.abs(n) <= 1 ? n * 100 : n;
+  return Math.round(pct) + "%";
+}
+function fmtMoney(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) { return asText(v) || "—"; }
+  return n.toLocaleString("en-IN", { maximumFractionDigits: 0 });
+}
+async function fetchJson(url, options) {
+  const res = await fetch(url, options || {});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const detail = typeof data.detail === "string" ? data.detail : (data.detail ? JSON.stringify(data.detail) : ("Request failed (" + res.status + ")"));
+    throw new Error(detail);
+  }
+  return data;
+}
+function postJson(url, body) {
+  return fetchJson(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+
+async function loadHealth() {
+  try {
+    const h = await fetchJson("/api/health");
+    $("healthNote").textContent = h.llm_model ? (h.llm_provider + " · " + h.llm_model) : "Service ready";
+  } catch (e) { $("healthNote").textContent = "Service unavailable"; }
+}
+async function loadPreferences() {
+  const uid = $("userId").value.trim() || "default";
+  try {
+    const p = await fetchJson("/api/preferences?user_id=" + encodeURIComponent(uid));
+    $("savedCurrency").textContent = p.currency ? String(p.currency) : "—";
+  } catch (e) { $("savedCurrency").textContent = "—"; }
+}
+
+function addField(labelText, id, name, value, inputType) {
+  const wrap = makeEl("div");
+  const label = makeEl("label", null, labelText);
+  label.htmlFor = id;
+  const input = document.createElement("input");
+  input.type = inputType || "text";
+  input.id = id;
+  input.name = name;
+  input.value = value === undefined || value === null ? "" : String(value);
+  input.autocomplete = "off";
+  wrap.appendChild(label);
+  wrap.appendChild(input);
+  $("hitlFields").appendChild(wrap);
+  return input;
+}
+
+function renderInterrupt(payload) {
+  const p = payload && typeof payload === "object" ? payload : {};
+  hitlType = p.type || "generic";
+  currentPlan = null;
+  clearEl($("hitlFields"));
+  $("brief").hidden = true;
+  $("hitl").hidden = false;
+  $("hitlHint").textContent = "";
+
+  if (hitlType === "clarification") {
+    setStep("clarify");
+    $("hitlTitle").textContent = "Clarification needed";
+    $("hitlSubmit").textContent = "Send answers";
+    const reasons = p.reasons || p.ambiguity_reasons || [];
+    (Array.isArray(reasons) ? reasons : [reasons]).forEach((r) => {
+      if (r) { $("hitlFields").appendChild(makeEl("p", "reason", "• " + asText(r))); }
+    });
+    const questions = p.questions || p.clarifying_questions || p.clarification_questions || [];
+    const list = Array.isArray(questions) ? questions : [questions];
+    list.forEach((q, i) => addField(asText(q) || ("Question " + (i + 1)), "q" + i + "Input", "q" + i, ""));
+  } else if (hitlType === "plan_approval") {
+    setStep("plan");
+    $("hitlTitle").textContent = "Review search plan";
+    $("hitlSubmit").textContent = "Submit plan";
+    $("hitlHint").textContent = "Adjust the fields below, then submit. Integers are parsed automatically.";
+    const plan = p.search_plan || p.plan || p;
+    currentPlan = plan && typeof plan === "object" ? plan : {};
+    const loc = Array.isArray(currentPlan.location) ? currentPlan.location.join(", ") : (currentPlan.location || "");
+    const variants = Array.isArray(currentPlan.title_variants) ? currentPlan.title_variants.join(", ") : (currentPlan.title_variants || "");
+    addField("Location", "planLocation", "location", loc);
+    addField("Max days old", "planMaxDays", "max_days_old", currentPlan.max_days_old, "number");
+    addField("Target postings", "planTarget", "target_postings", currentPlan.target_postings, "number");
+    addField("Title variants (comma separated)", "planVariants", "title_variants", variants);
+    const pre = makeEl("pre", null, JSON.stringify(currentPlan, null, 2));
+    pre.style.cssText = "white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:12px;font-size:13px";
+    $("hitlFields").appendChild(pre);
+  } else {
+    $("hitlTitle").textContent = "Input needed";
+    $("hitlSubmit").textContent = "Submit";
+    addField(asText(p.message || p.prompt) || "Your response", "genericInput", "response", "");
+  }
+  const first = $("hitlFields").querySelector("input");
+  if (first) { first.focus(); }
+}
+
+function renderList(ul, items, withMeta) {
+  clearEl(ul);
+  const list = Array.isArray(items) ? items : [];
+  if (!list.length) { ul.appendChild(makeEl("li", null, "—")); return; }
+  list.forEach((item) => {
+    const li = document.createElement("li");
+    li.textContent = asText(item) || "—";
+    if (withMeta && item && typeof item === "object") {
+      const conf = pick(item, ["confidence", "confidence_level"]);
+      if (conf !== undefined) {
+        const c = String(conf).toLowerCase();
+        li.appendChild(makeEl("span", "tag conf-" + c, "Confidence: " + conf));
+      }
+      const count = pick(item, ["supporting_posting_count", "supporting_postings", "posting_count", "postings_count", "evidence_count", "count"]);
+      if (count !== undefined) { li.appendChild(makeEl("span", "tag", count + " postings")); }
+    }
+    ul.appendChild(li);
+  });
+}
+
+function renderBrief(briefJson, briefMarkdown, metrics) {
+  const brief = briefJson && typeof briefJson === "object" ? briefJson : {};
+  const m = Object.assign({}, (brief.metrics && typeof brief.metrics === "object" ? brief.metrics : {}), (metrics && typeof metrics === "object" ? metrics : {}));
+  $("briefSummary").textContent = asText(pick(brief, ["summary", "executive_summary", "overview", "headline"])) || "No summary returned.";
+  const outlook = pick(brief, ["outlook", "market_outlook"]) || pick(m, ["outlook", "market_outlook"]);
+  $("outlookPill").textContent = outlook ? String(outlook) : "—";
+
+  $("kpiPostings").textContent = fmtInt(pick(m, ["postings_analysed", "postings_analyzed", "total_postings", "postings_count", "analysed_postings", "analyzed_postings", "n_postings", "count"]));
+  $("kpiPay").textContent = fmtPercent(pick(m, ["pay_disclosure_pct", "pay_disclosure_percent", "pay_disclosure_rate", "salary_disclosure_pct", "salary_disclosure_rate", "pay_transparency_pct"]));
+  $("kpiSalary").textContent = fmtMoney(pick(m, ["median_salary", "median_salary_inr", "median_pay", "median_compensation", "median_salary_amount"]));
+
+  renderList($("insightsList"), pick(brief, ["insights", "key_insights", "findings"]) || [], true);
+  renderList($("recommendationsList"), pick(brief, ["recommendations", "recommended_actions", "actions"]) || [], false);
+
+  clearEl($("runNotes"));
+  const notes = [];
+  [].concat(pick(brief, ["assumptions"]) || [], pick(brief, ["run_notes", "notes"]) || [], pick(m, ["api_warnings", "warnings"]) || pick(brief, ["api_warnings"]) || []).forEach((n) => { if (n) { notes.push(n); } });
+  if (!notes.length) { $("runNotes").appendChild(makeEl("li", null, "—")); }
+  notes.forEach((n) => $("runNotes").appendChild(makeEl("li", null, asText(n) || String(n))));
+  $("briefMarkdown").textContent = briefMarkdown || "";
+
+  $("downloadJson").disabled = !briefJson;
+  $("downloadMd").disabled = !briefMarkdown;
+  $("brief").hidden = false;
+  setStep("brief");
+}
+
+function handleResponse(data) {
+  lastData = data || {};
+  if (data && data.thread_id) { threadId = data.thread_id; }
+  if (data && data.status === "interrupted") {
+    renderInterrupt(data.interrupt || {});
+  } else if (data && data.status === "completed") {
+    $("hitl").hidden = true;
+    renderBrief(data.brief_json, data.brief_markdown, data.metrics);
+  } else if (data && data.status === "error") {
+    throw new Error(data.error || "Run failed");
+  } else {
+    $("hitl").hidden = true;
+    renderBrief(data && data.brief_json, data && data.brief_markdown, data && data.metrics);
+  }
+}
+
+function download(name, content, type) {
+  const blob = new Blob([content], { type: type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+$("downloadJson").addEventListener("click", () => {
+  if (lastData && lastData.brief_json) { download("brief.json", JSON.stringify(lastData.brief_json, null, 2), "application/json"); }
+});
+$("downloadMd").addEventListener("click", () => {
+  if (lastData && lastData.brief_markdown) { download("brief.md", String(lastData.brief_markdown), "text/markdown"); }
+});
+
+$("intakeForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  showError("");
+  $("hitl").hidden = true;
+  $("brief").hidden = true;
+  setStep("intake");
+  const btn = $("startBtn");
+  btn.disabled = true;
+  try {
+    const data = await postJson("/api/runs", {
+      request: $("request").value.trim(),
+      confirm_plan: $("confirmPlan").checked,
+      user_id: $("userId").value.trim() || "default"
+    });
+    handleResponse(data);
+  } catch (e) { showError(e.message || String(e)); }
+  finally { btn.disabled = false; }
+});
+
+$("hitlForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  showError("");
+  let resumeData;
+  if (hitlType === "clarification") {
+    resumeData = Array.from(document.querySelectorAll('#hitlFields input[name^="q"]')).map((i) => i.value.trim());
+  } else if (hitlType === "plan_approval") {
+    const plan = Object.assign({}, currentPlan || {});
+    const locRaw = $("planLocation").value.trim();
+    plan.location = Array.isArray((currentPlan || {}).location) ? locRaw.split(",").map((s) => s.trim()).filter(Boolean) : locRaw;
+    const maxDays = parseInt($("planMaxDays").value, 10);
+    if (Number.isFinite(maxDays)) { plan.max_days_old = maxDays; }
+    const target = parseInt($("planTarget").value, 10);
+    if (Number.isFinite(target)) { plan.target_postings = target; }
+    plan.title_variants = $("planVariants").value.split(",").map((s) => s.trim()).filter(Boolean);
+    resumeData = { search_plan: plan };
+  } else {
+    const el = $("genericInput");
+    resumeData = el ? el.value.trim() : "";
+  }
+  const btn = $("hitlSubmit");
+  btn.disabled = true;
+  try {
+    const data = await postJson("/api/runs/" + encodeURIComponent(threadId || "") + "/resume", { resume_data: resumeData });
+    handleResponse(data);
+  } catch (e) { showError(e.message || String(e)); }
+  finally { btn.disabled = false; }
+});
+
+$("userId").addEventListener("change", loadPreferences);
+loadHealth();
+loadPreferences();
+</script>
+</body>
+</html>

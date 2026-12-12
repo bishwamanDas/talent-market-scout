@@ -1,0 +1,15 @@
+langgraph>=0.3
+langchain>=0.3
+langchain-core>=0.3
+langchain-google-genai
+langchain-anthropic
+langchain-openai
+langgraph-checkpoint-sqlite>=2.0
+pydantic>=2
+pydantic-settings
+httpx
+python-dotenv
+fastapi
+uvicorn
+rich
+pytest
