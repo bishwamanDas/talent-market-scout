@@ -1,0 +1,65 @@
+{
+  "summary": "Market brief for Software engineer roles in Austin, Texas, based on 10 relevant postings analysed from 12 fetched.",
+  "insights": [
+    {
+      "title": "Demand",
+      "detail": "10 relevant postings were analysed for Software engineer roles in Austin, Texas (of 12 fetched after deduplication).",
+      "confidence": "Medium",
+      "posting_count": 10
+    },
+    {
+      "title": "Pay",
+      "detail": "9 of 10 relevant postings disclosed salary (median USD 130,000 median annual salary (p25 115,000 - p75 142,500, based on 9 disclosed postings)).",
+      "confidence": "Medium",
+      "posting_count": 9
+    }
+  ],
+  "recommendations": {
+    "suggested_job_title": "Software engineer",
+    "salary_band": "USD 130,000 median annual salary (p25 115,000 - p75 142,500, based on 9 disclosed postings)",
+    "top_skills": [
+      "JavaScript",
+      "PostgreSQL",
+      "React",
+      "AWS",
+      "Docker",
+      "Node.js",
+      "TypeScript",
+      "Kubernetes",
+      "Python",
+      "CI/CD"
+    ]
+  },
+  "hiring_outlook": {
+    "label": "Competitive",
+    "reason": "Demand looks competitive: 10 relevant postings were fetched for this search."
+  },
+  "run_notes": {
+    "clarification_qa": [
+      {
+        "question": "What specific role title should I search for (for example, Software Engineer or Data Analyst)?",
+        "answer": "Software engineer"
+      },
+      {
+        "question": "What seniority level is expected (for example, Mid-level or Senior)?",
+        "answer": "Mid-level"
+      },
+      {
+        "question": "Which city in Texas should I focus on, or should I search the whole state / remote?",
+        "answer": "Austin, Texas"
+      }
+    ],
+    "postings_fetched": 12,
+    "postings_analysed": 12,
+    "broaden_attempts": 0,
+    "confidence_thresholds_used": "high_postings=30, medium_postings=10, high_pay=15, medium_pay=5",
+    "assumptions_and_limitations": [
+      "LLM intake unavailable; used deterministic fallback parsing of the request.",
+      "LLM clarification update unavailable; used deterministic fallback parsing of the answers.",
+      "LLM search planning unavailable; used deterministic fallback plan from intake.",
+      "LLM brief unavailable; deterministic fallback brief generated from computed metrics.",
+      "Currency conversion uses static FX approximations, not live exchange rates.",
+      "Adzuna postings carry no reliable salary period; salaries are treated as annual unless a period is present."
+    ]
+  }
+}

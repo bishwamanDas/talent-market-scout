@@ -1,0 +1,49 @@
+{
+  "summary": "Market brief for Data Analyst roles in Bangalore, based on 12 relevant postings analysed from 12 fetched.",
+  "insights": [
+    {
+      "title": "Demand",
+      "detail": "12 relevant postings were analysed for Data Analyst roles in Bangalore (of 12 fetched after deduplication).",
+      "confidence": "Medium",
+      "posting_count": 12
+    },
+    {
+      "title": "Pay",
+      "detail": "9 of 12 relevant postings disclosed salary (median USD 10,200 median annual salary (p25 8,700 - p75 11,400, based on 9 disclosed postings)).",
+      "confidence": "Medium",
+      "posting_count": 9
+    }
+  ],
+  "recommendations": {
+    "suggested_job_title": "Data Analyst",
+    "salary_band": "USD 10,200 median annual salary (p25 8,700 - p75 11,400, based on 9 disclosed postings)",
+    "top_skills": [
+      "Excel",
+      "Python",
+      "SQL",
+      "Tableau",
+      "Power BI",
+      "pandas",
+      "PostgreSQL",
+      "Stakeholder"
+    ]
+  },
+  "hiring_outlook": {
+    "label": "Competitive",
+    "reason": "Demand looks competitive: 12 relevant postings were fetched for this search."
+  },
+  "run_notes": {
+    "clarification_qa": [],
+    "postings_fetched": 12,
+    "postings_analysed": 12,
+    "broaden_attempts": 0,
+    "confidence_thresholds_used": "high_postings=30, medium_postings=10, high_pay=15, medium_pay=5",
+    "assumptions_and_limitations": [
+      "LLM intake unavailable; used deterministic fallback parsing of the request.",
+      "LLM search planning unavailable; used deterministic fallback plan from intake.",
+      "LLM brief unavailable; deterministic fallback brief generated from computed metrics.",
+      "Currency conversion uses static FX approximations, not live exchange rates.",
+      "Adzuna postings carry no reliable salary period; salaries are treated as annual unless a period is present."
+    ]
+  }
+}
