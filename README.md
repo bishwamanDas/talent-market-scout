@@ -152,7 +152,7 @@ PYTHONPATH=src python scripts/generate_samples.py --mode live
 
 Live mode exits with code 2 and a clear error before running anything if the Adzuna or LLM credentials are missing from `.env`.
 
-The committed samples in `samples/` were generated in **live mode** (`python scripts/generate_samples.py --mode live`) using real Adzuna postings and `gemini-3.5-flash-lite`: 49 relevant Bangalore Data Analyst postings (INR) and 23 relevant Austin Software Engineer postings (USD) after human-in-the-loop clarification. You can still use `--mode fixture` anytime to test deterministically offline without API keys.
+The committed samples in `samples/` were generated in **live mode** (`python scripts/generate_samples.py --mode live`) using real Adzuna postings and `gemini-3.5-flash-lite`: 50 relevant Bangalore Data Analyst postings (INR) and 50 relevant Austin Software Engineer postings (USD) after human-in-the-loop clarification. You can still use `--mode fixture` anytime to test deterministically offline without API keys.
 
 ## Known limitations
 

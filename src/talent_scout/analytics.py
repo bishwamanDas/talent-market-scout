@@ -461,7 +461,7 @@ def aggregate_metrics(
         if value is not None
     )
     disclosed_count = len(salaries)
-    pay_disclosure_pct = (disclosed_count / relevant_count * 100.0) if relevant_count else 0.0
+    pay_disclosure_pct = round(disclosed_count / relevant_count * 100.0, 1) if relevant_count else 0.0
     compensation = None
     if salaries:
         compensation = {
@@ -489,7 +489,7 @@ def aggregate_metrics(
         {
             "skill": skill,
             "count": count,
-            "pct": (count / relevant_count * 100.0) if relevant_count else 0.0,
+            "pct": round(count / relevant_count * 100.0, 1) if relevant_count else 0.0,
         }
         for skill, count in sorted(skill_counts.items(), key=lambda kv: (-kv[1], kv[0]))[:10]
     ]

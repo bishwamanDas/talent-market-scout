@@ -2,63 +2,66 @@
 
 ## Summary
 
-Market analysis for Software Engineer in Austin, Texas reveals 23 relevant postings with a 100.0 percent pay disclosure rate, spanning a median salary of 157849.69 USD.
+Market analysis for Mid-level Software Engineer in Austin, Texas based on 50 total fetched and deduped relevant job postings, with a 100.0% pay disclosure rate.
 
 ## Insights
 
-### Top Hiring Employer (Low confidence, 4 postings)
+### Top Employer Hiring Volume (Medium confidence, 12 postings)
 
-Amazon leads hiring with 4 active postings out of 23 relevant listings.
+Elastic is the leading employer with 12 postings.
 
-### Leading Technical Skills (Low confidence, 5 postings)
+### Top Skill Demand (Medium confidence, 11 postings)
 
-C++, DevOps, and Full Stack Development each appear in 5 postings, representing 21.73913043478261 percent of the relevant market.
+Artificial Intelligence is the most requested skill, appearing in 11 postings (22.0%).
 
 ## Recommendations
 
 - **Suggested job title:** Software Engineer
-- **Salary band:** 69012.84 USD - 217550.0 USD
-- **Top skills:** C++, DevOps, Full Stack Development, Software Development, Back-End, Cloud Computing, Distributed Programming, Embedded Software, Front-End, Java
+- **Salary band:** USD 119,731 – 183,244 annual
+- **Top skills:** Artificial Intelligence, Python, C++, Full-Stack, Java
 
 ## Hiring outlook
 
-**Competitive** — The market features 23 relevant postings with active competition from major employers like Amazon and DataAnnotation, and a robust pay disclosure rate of 100.0 percent.
+**Favourable** — There are 50 relevant job postings with a 100.0% pay disclosure rate, providing strong market transparency and hiring activity.
 
 ## Metrics
 
-- Postings fetched (after deduplication): 24
-- Relevant postings analysed: 23
-- Salary disclosed in 23 postings (100.0% of relevant), converted to USD.
-- Compensation (annual, USD): min 69,013, p25 104,731, median 157,850, p75 179,887, max 217,550 (n=23)
-- Recency (vs newest posting): last 7 days 8, last 14 days 3, last 30 days 12, older/unknown 0.
-- Top employers: Amazon (4), DataAnnotation (3), Kelly Services (2), Analog Devices (1), CesiumAstro (1)
+- Postings fetched (after deduplication): 50
+- Relevant postings analysed: 50
+- Salary disclosed in 50 postings (100.0% of relevant), converted to USD.
+- Compensation (annual, USD): min 83,102, p25 119,731, median 143,840, p75 183,244, max 238,504 (n=50)
+- Recency (vs newest posting): last 7 days 37, last 14 days 6, last 30 days 7, older/unknown 0.
+- Top employers: Elastic (12), Oracle Corporation (4), Procore (3), Apex Systems (2), Charles Schwab (2)
 - Top skills by posting share:
-  - C++: 5 postings (21.7%)
-  - DevOps: 5 postings (21.7%)
-  - Full Stack Development: 5 postings (21.7%)
-  - Software Development: 4 postings (17.4%)
-  - Back-End: 3 postings (13.0%)
-  - Cloud Computing: 3 postings (13.0%)
-  - Distributed Programming: 3 postings (13.0%)
-  - Embedded Software: 3 postings (13.0%)
-  - Front-End: 3 postings (13.0%)
-  - Java: 3 postings (13.0%)
+  - Artificial Intelligence: 11 postings (22.0%)
+  - Python: 5 postings (10.0%)
+  - C++: 4 postings (8.0%)
+  - Full-Stack: 4 postings (8.0%)
+  - Java: 4 postings (8.0%)
+  - Linux: 4 postings (8.0%)
+  - Search: 4 postings (8.0%)
+  - Cloud Infrastructure: 3 postings (6.0%)
+  - Cloud-Native: 3 postings (6.0%)
+  - Machine Learning: 3 postings (6.0%)
 
 ## Run notes
 
 Clarifying questions asked:
 
-- Q: What specific type of engineering role are you hiring for (e.g., Software, Mechanical, Civil)?
+- Q: What specific engineering discipline are you hiring for?
   A: Software engineer
-- Q: Do you have a specific city in Texas in mind, or are you looking for candidates across the entire state or remote within Texas?
+- Q: What seniority level are you looking for?
+  A: Mid-level
+- Q: Are you targeting a specific city in Texas, the whole state, or remote?
   A: Austin, Texas
 
-- Postings fetched: 24
-- Postings analysed: 24
+- Postings fetched: 50
+- Postings analysed: 50
 - Confidence thresholds: high_postings=30, medium_postings=10, high_pay=15, medium_pay=5
 
 Assumptions and limitations:
 
-- Inferred US country code and USD currency from Texas location.
+- Assumed US country code based on Texas location
+- Assumed USD target currency based on United States location
 - Currency conversion uses static FX approximations, not live exchange rates.
 - Adzuna postings carry no reliable salary period; salaries are treated as annual unless a period is present.

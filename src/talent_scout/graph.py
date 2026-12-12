@@ -499,7 +499,30 @@ def _default_search_fn(what, where, country_code, max_days_old, target_postings)
     )
 
 
+_ALLOWED_MSGPACK_MODULES = [
+    IntakeData,
+    IntakeAssessment,
+    IntakeUpdate,
+    SearchPlan,
+    BatchExtraction,
+    BatchResult,
+    Insight,
+    Recommendations,
+    HiringOutlook,
+    RunNotes,
+    BriefCore,
+    MarketBrief,
+]
+
+
+def _checkpoint_serde():
+    from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+
+    return JsonPlusSerializer(allowed_msgpack_modules=_ALLOWED_MSGPACK_MODULES)
+
+
 def _default_checkpointer():
+    serde = _checkpoint_serde()
     try:
         import sqlite3
 
@@ -507,11 +530,11 @@ def _default_checkpointer():
 
         db = get_settings().checkpoint_db or "talent_scout.db"
         conn = sqlite3.connect(db, check_same_thread=False)
-        return SqliteSaver(conn)
+        return SqliteSaver(conn, serde=serde)
     except Exception:
         from langgraph.checkpoint.memory import InMemorySaver
 
-        return InMemorySaver()
+        return InMemorySaver(serde=serde)
 
 
 # ---------------------------------------------------------------------------
@@ -638,7 +661,10 @@ def build_graph(*, llm_factory=None, tool_llm_factory=None, search_fn=None,
         """
         try:
             chat = tool_llm_factory() if tool_llm_factory else _default_tool_llm()
-            bound = chat.bind_tools([search_jobs_adzuna])
+            try:
+                bound = chat.bind_tools([search_jobs_adzuna], tool_choice="any")
+            except TypeError:
+                bound = chat.bind_tools([search_jobs_adzuna])
         except Exception as exc:
             return [], [f"Tool-calling LLM unavailable; using direct search fallback: {exc}"]
         variants = plan.title_variants or [plan.location]
@@ -650,13 +676,32 @@ def build_graph(*, llm_factory=None, tool_llm_factory=None, search_fn=None,
             "Call search_jobs_adzuna once (or at most twice if variants differ significantly) "
             "with explicit what/where/country_code/max_days_old/target_postings/page arguments."
         )
+
+        def _extract_calls(response: Any) -> list[Any]:
+            raw_calls = getattr(response, "tool_calls", None)
+            if raw_calls is None and isinstance(response, dict):
+                raw_calls = response.get("tool_calls")
+            return [
+                c
+                for c in (raw_calls or [])
+                if isinstance(
+                    c.get("args") if isinstance(c, dict) else getattr(c, "args", None),
+                    dict,
+                )
+            ]
+
         try:
             response = bound.invoke(prompt)
+            calls = _extract_calls(response)
+            if not calls:
+                retry_prompt = (
+                    f"{prompt} You MUST call the search_jobs_adzuna tool now; "
+                    "do not answer with plain text."
+                )
+                response = bound.invoke(retry_prompt)
+                calls = _extract_calls(response)
         except Exception as exc:
             return [], [f"Tool-calling search failed; using direct search fallback: {exc}"]
-        calls = getattr(response, "tool_calls", None)
-        if calls is None and isinstance(response, dict):
-            calls = response.get("tool_calls")
         postings: list[dict] = []
         warnings: list[str] = []
         defaults = {
@@ -668,7 +713,7 @@ def build_graph(*, llm_factory=None, tool_llm_factory=None, search_fn=None,
             "page": 1,
             "results_per_page": 50,
         }
-        for call in calls or []:
+        for call in calls:
             args = call.get("args") if isinstance(call, dict) else getattr(call, "args", None)
             if not isinstance(args, dict):
                 continue
@@ -686,9 +731,14 @@ def build_graph(*, llm_factory=None, tool_llm_factory=None, search_fn=None,
                 warnings.extend(str(w) for w in payload.get("warnings") or [])
                 if payload.get("error"):
                     warnings.append(str(payload["error"]))
-        if not postings:
+        if not calls:
             warnings.append(
                 "LLM emitted no usable search_jobs_adzuna tool calls; "
+                "using direct search fallback."
+            )
+        elif not postings and not warnings:
+            warnings.append(
+                "search_jobs_adzuna tool calls returned 0 postings; "
                 "using direct search fallback."
             )
         return postings, warnings

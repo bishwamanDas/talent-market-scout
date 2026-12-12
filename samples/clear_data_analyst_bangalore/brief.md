@@ -2,47 +2,47 @@
 
 ## Summary
 
-Market analysis for Data Analyst in Bangalore shows 49 relevant postings out of 50 total fetched with 6 disclosed compensation figures.
+Analysis of 50 relevant Data Analyst job postings in Bangalore shows a pay disclosure rate of 12.0% across 6 disclosed positions. The top required skill is Data Analysis, appearing in 24.0% of postings.
 
 ## Insights
 
-### Top Skill Demand (Low confidence, 8 postings)
+### Top Required Skill (Medium confidence, 12 postings)
 
-Data Analysis is the most frequently requested skill appearing in 8 postings.
+Data Analysis is the most frequently requested skill, appearing in 12 postings (24.0%).
 
-### Salary Disclosure (Medium confidence, 6 postings)
+### Compensation Disclosures (Medium confidence, 6 postings)
 
-Compensation is disclosed in only 6 postings, representing 12.244897959183673 percent of relevant roles.
+Salary is disclosed in 6 postings (12.0%), with a median of INR 1,275,000 annual.
 
 ## Recommendations
 
 - **Suggested job title:** Data Analyst
-- **Salary band:** INR 600000.0 - 1950000.0 annual
-- **Top skills:** Data Analysis, Data Science, Analytics, Artificial Intelligence, Data Analytics, Business Intelligence, Reporting, SQL, Data Governance, Data Modeling
+- **Salary band:** INR 600,000 – 1,950,000 annual
+- **Top skills:** Data Analysis, Data Science, Business Intelligence, Artificial Intelligence, Data Analytics
 
 ## Hiring outlook
 
-**Competitive** — The market has a total of 49 relevant postings with a low salary disclosure percentage of 12.244897959183673 percent across 6 disclosed positions.
+**Competitive** — The market features a low pay disclosure percentage of 12.0% with 6 disclosed positions out of 50 relevant postings, indicating limited salary transparency.
 
 ## Metrics
 
 - Postings fetched (after deduplication): 50
-- Relevant postings analysed: 49
-- Salary disclosed in 6 postings (12.2% of relevant), converted to INR.
+- Relevant postings analysed: 50
+- Salary disclosed in 6 postings (12.0% of relevant), converted to INR.
 - Compensation (annual, INR): min 600,000, p25 1,100,000, median 1,275,000, p75 1,562,500, max 1,950,000 (n=6)
-- Recency (vs newest posting): last 7 days 16, last 14 days 17, last 30 days 16, older/unknown 0.
+- Recency (vs newest posting): last 7 days 17, last 14 days 17, last 30 days 16, older/unknown 0.
 - Top employers: Eurofins GSC IT DC (3), Euromonitor (2), HyrHub (2), IBM (2), Smiths Detection (2)
 - Top skills by posting share:
-  - Data Analysis: 8 postings (16.3%)
-  - Data Science: 6 postings (12.2%)
-  - Analytics: 5 postings (10.2%)
-  - Artificial Intelligence: 5 postings (10.2%)
-  - Data Analytics: 5 postings (10.2%)
-  - Business Intelligence: 4 postings (8.2%)
-  - Reporting: 4 postings (8.2%)
-  - SQL: 4 postings (8.2%)
-  - Data Governance: 3 postings (6.1%)
-  - Data Modeling: 3 postings (6.1%)
+  - Data Analysis: 12 postings (24.0%)
+  - Data Science: 7 postings (14.0%)
+  - Business Intelligence: 6 postings (12.0%)
+  - Artificial Intelligence: 5 postings (10.0%)
+  - Data Analytics: 5 postings (10.0%)
+  - Reporting: 4 postings (8.0%)
+  - SQL: 4 postings (8.0%)
+  - Business Analysis: 3 postings (6.0%)
+  - Data Governance: 3 postings (6.0%)
+  - Data Modeling: 3 postings (6.0%)
 
 ## Run notes
 
@@ -52,6 +52,5 @@ Compensation is disclosed in only 6 postings, representing 12.244897959183673 pe
 
 Assumptions and limitations:
 
-- API warning: LLM emitted no usable search_jobs_adzuna tool calls; using direct search fallback.
 - Currency conversion uses static FX approximations, not live exchange rates.
 - Adzuna postings carry no reliable salary period; salaries are treated as annual unless a period is present.

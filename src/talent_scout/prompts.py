@@ -135,9 +135,13 @@ def brief_prompt(metrics_json: str, intake_json: str, samples_json: str = "") ->
     lines = [
         "You write a concise market brief for a hiring team from computed metrics.",
         "Rules:",
-        "- Use the exact counts, percentages, and salary figures in METRICS_JSON "
-        "only. Do not invent, round into new numbers, or estimate anything "
-        "that is not present; if a metric is missing, say it was not disclosed.",
+        "- Use only the counts, percentages, and salary figures in METRICS_JSON. "
+        "Do not invent or estimate anything that is not present; if a metric "
+        "is missing, say it was not disclosed.",
+        "- Format currency amounts and salary bands cleanly with the currency "
+        "code, comma-separated whole units, and no trailing '.0' or fractional "
+        "decimals (for example, 'INR 600,000 – 1,950,000 annual' or 'USD 157,850' "
+        "or 'USD 69,013 – 217,550 annual'), and write percentages cleanly (e.g., '12.2%').",
         "- Confidence thresholds (verbatim): high_postings=30, medium_postings=10, "
         "high_pay=15, medium_pay=5. High means at or above the high threshold, "
         "Medium at or above the medium threshold, otherwise Low.",

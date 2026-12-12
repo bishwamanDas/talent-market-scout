@@ -1,38 +1,33 @@
 {
-  "summary": "Market analysis for Data Analyst in Bangalore shows 49 relevant postings out of 50 total fetched with 6 disclosed compensation figures.",
+  "summary": "Analysis of 50 relevant Data Analyst job postings in Bangalore shows a pay disclosure rate of 12.0% across 6 disclosed positions. The top required skill is Data Analysis, appearing in 24.0% of postings.",
   "insights": [
     {
-      "title": "Top Skill Demand",
-      "detail": "Data Analysis is the most frequently requested skill appearing in 8 postings.",
-      "confidence": "Low",
-      "posting_count": 8
+      "title": "Top Required Skill",
+      "detail": "Data Analysis is the most frequently requested skill, appearing in 12 postings (24.0%).",
+      "confidence": "Medium",
+      "posting_count": 12
     },
     {
-      "title": "Salary Disclosure",
-      "detail": "Compensation is disclosed in only 6 postings, representing 12.244897959183673 percent of relevant roles.",
+      "title": "Compensation Disclosures",
+      "detail": "Salary is disclosed in 6 postings (12.0%), with a median of INR 1,275,000 annual.",
       "confidence": "Medium",
       "posting_count": 6
     }
   ],
   "recommendations": {
     "suggested_job_title": "Data Analyst",
-    "salary_band": "INR 600000.0 - 1950000.0 annual",
+    "salary_band": "INR 600,000 \u2013 1,950,000 annual",
     "top_skills": [
       "Data Analysis",
       "Data Science",
-      "Analytics",
-      "Artificial Intelligence",
-      "Data Analytics",
       "Business Intelligence",
-      "Reporting",
-      "SQL",
-      "Data Governance",
-      "Data Modeling"
+      "Artificial Intelligence",
+      "Data Analytics"
     ]
   },
   "hiring_outlook": {
     "label": "Competitive",
-    "reason": "The market has a total of 49 relevant postings with a low salary disclosure percentage of 12.244897959183673 percent across 6 disclosed positions."
+    "reason": "The market features a low pay disclosure percentage of 12.0% with 6 disclosed positions out of 50 relevant postings, indicating limited salary transparency."
   },
   "run_notes": {
     "clarification_qa": [],
@@ -41,7 +36,6 @@
     "broaden_attempts": 0,
     "confidence_thresholds_used": "high_postings=30, medium_postings=10, high_pay=15, medium_pay=5",
     "assumptions_and_limitations": [
-      "API warning: LLM emitted no usable search_jobs_adzuna tool calls; using direct search fallback.",
       "Currency conversion uses static FX approximations, not live exchange rates.",
       "Adzuna postings carry no reliable salary period; salaries are treated as annual unless a period is present."
     ]

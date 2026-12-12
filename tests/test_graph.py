@@ -732,3 +732,166 @@ def test_default_llm_factory_retries_then_falls_back(monkeypatch):
         "LLM intake unavailable" in a for a in (result.get("assumptions") or [])
     )
     assert result.get("market_brief") is not None
+
+
+def test_tool_call_sets_tool_choice_and_retries_once_on_empty_calls(monkeypatch):
+    import talent_scout.graph as graph_module
+
+    calls = []
+
+    class FakeTool:
+        def invoke(self, args):
+            calls.append(dict(args))
+            return json.dumps({
+                "postings": make_postings(
+                    12, "Bangalore, India", "Data Analyst",
+                    skills_text="SQL Excel Python Tableau Power BI",
+                    prefix="retrytool", salary_min=700000,
+                    salary_max=1000000, currency="INR",
+                ),
+                "warnings": [],
+                "error": None,
+            })
+
+    monkeypatch.setattr(graph_module, "search_jobs_adzuna", FakeTool())
+
+    class EmptyResponse:
+        tool_calls = []
+
+    class ValidResponse:
+        tool_calls = [{
+            "name": "search_jobs_adzuna",
+            "args": {
+                "what": "Data Analyst", "where": "Bangalore",
+                "country_code": "in", "max_days_old": 30,
+                "target_postings": 12, "page": 1, "results_per_page": 50,
+            },
+        }]
+
+    class RetryToolChat:
+        def __init__(self):
+            self.tool_choice = None
+            self.prompts = []
+
+        def bind_tools(self, tools, *, tool_choice=None):
+            self.tool_choice = tool_choice
+            return self
+
+        def invoke(self, prompt):
+            self.prompts.append(prompt)
+            if len(self.prompts) == 1:
+                return EmptyResponse()
+            return ValidResponse()
+
+    chat = RetryToolChat()
+    graph = build_graph(
+        llm_factory=fake_factory,
+        tool_llm_factory=lambda: chat,
+        search_fn=None,
+        checkpointer=InMemorySaver(),
+        store=InMemoryStore(),
+    )
+    result = graph.invoke(
+        initial_state("Data Analyst, Bangalore"), config_for("toolretry")
+    )
+    assert chat.tool_choice == "any"
+    assert len(chat.prompts) == 2
+    assert len(calls) == 1
+    brief = result.get("market_brief")
+    assert brief is not None
+    assert not any(
+        "LLM emitted no usable search_jobs_adzuna tool calls" in note
+        for note in brief.run_notes.assumptions_and_limitations
+    )
+
+
+def test_tool_call_falls_back_when_retry_also_returns_no_calls(monkeypatch):
+    import talent_scout.graph as graph_module
+
+    class EmptyChat:
+        def __init__(self):
+            self.calls = 0
+
+        def bind_tools(self, tools, *, tool_choice=None):
+            return self
+
+        def invoke(self, prompt):
+            self.calls += 1
+            return {"tool_calls": []}
+
+    monkeypatch.setattr(
+        graph_module,
+        "_default_search_fn",
+        lambda what, where, country_code, max_days_old, target_postings: (
+            make_postings(
+                10, "Bangalore, India", "Data Analyst",
+                prefix="fallback", salary_min=600000, salary_max=900000, currency="INR",
+            ),
+            [],
+        ),
+    )
+
+    chat = EmptyChat()
+    graph = build_graph(
+        llm_factory=fake_factory,
+        tool_llm_factory=lambda: chat,
+        search_fn=None,
+        checkpointer=InMemorySaver(),
+        store=InMemoryStore(),
+    )
+    result = graph.invoke(
+        initial_state("Data Analyst, Bangalore"), config_for("toolempty")
+    )
+    assert chat.calls == 2
+    brief = result.get("market_brief")
+    assert brief is not None
+    assert any(
+        "LLM emitted no usable search_jobs_adzuna tool calls" in note
+        for note in brief.run_notes.assumptions_and_limitations
+    )
+
+
+def test_sqlite_checkpointer_deserializes_schemas_without_warnings(tmp_path, monkeypatch, caplog):
+    import logging
+    import types
+
+    import talent_scout.graph as graph_module
+
+    db_path = tmp_path / "test_checkpoints.db"
+    settings = types.SimpleNamespace(
+        llm_provider="gemini", llm_model=None,
+        fallback_provider=None, fallback_model=None,
+        adzuna_app_id=None, adzuna_app_key=None,
+        checkpoint_db=str(db_path),
+        api_key_for=lambda provider: None,
+    )
+    monkeypatch.setattr(graph_module, "get_settings", lambda: settings)
+
+    graph = build_graph(
+        llm_factory=fake_factory,
+        search_fn=default_search,
+        store=InMemoryStore(),
+    )
+    try:
+        allowed = graph.checkpointer.serde._allowed_msgpack_modules
+        assert isinstance(allowed, set)
+        assert ("talent_scout.schemas", "IntakeData") in allowed
+        assert ("talent_scout.schemas", "MarketBrief") in allowed
+
+        config = config_for("sqlite-serde")
+        with caplog.at_level(logging.WARNING, logger="langgraph.checkpoint.serde.jsonplus"):
+            result = graph.invoke(initial_state("Engineer, Texas"), config)
+            assert interrupt_payload(result)["type"] == "clarification"
+            result = graph.invoke(
+                Command(resume=["Software engineer", "Mid-level", "Austin, Texas"]), config
+            )
+
+        assert result.get("market_brief") is not None
+        assert isinstance(result["intake"], IntakeData)
+        assert not [
+            rec.getMessage()
+            for rec in caplog.records
+            if "unregistered type" in rec.getMessage() or "Blocked deserialization" in rec.getMessage()
+        ]
+    finally:
+        graph.checkpointer.conn.close()

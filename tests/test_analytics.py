@@ -189,3 +189,27 @@ def test_recency_is_relative_to_newest_posting():
         "last_30_days": 1,
         "older_or_unknown": 1,
     }
+
+
+def test_percentages_are_rounded_to_one_decimal_place():
+    # 1 of 7 disclosed (14.2857... -> 14.3), 3 of 7 with SQL (42.8571... -> 42.9).
+    postings = [
+        make_posting(
+            f"p{i}",
+            salary_min=80000 if i == 0 else None,
+            salary_max=90000 if i == 0 else None,
+        )
+        for i in range(7)
+    ]
+    extractions = [
+        make_extraction(f"p{i}", ["SQL"] if i < 3 else ["Python"])
+        for i in range(7)
+    ]
+    metrics = aggregate_metrics(postings, extractions, target_currency="USD")
+
+    assert metrics["pay_disclosure_pct"] == 14.3
+    assert metrics["compensation"]["pay_disclosure_pct"] == 14.3
+    sql = _top_skill(metrics, "sql")
+    python_skill = _top_skill(metrics, "python")
+    assert sql is not None and sql["pct"] == 42.9
+    assert python_skill is not None and python_skill["pct"] == 57.1
