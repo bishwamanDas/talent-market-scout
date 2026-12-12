@@ -895,3 +895,91 @@ def test_sqlite_checkpointer_deserializes_schemas_without_warnings(tmp_path, mon
         ]
     finally:
         graph.checkpointer.conn.close()
+
+
+def test_tool_call_handles_none_args_wrong_tool_name_and_tool_choice_valueerror(monkeypatch):
+    import types
+
+    import talent_scout.tools.adzuna as adzuna_module
+
+    monkeypatch.setattr(
+        adzuna_module,
+        "get_settings",
+        lambda: types.SimpleNamespace(adzuna_app_id="id", adzuna_app_key="key"),
+    )
+    monkeypatch.setattr(
+        adzuna_module,
+        "_fetch_page",
+        lambda country_code, what, where, page, max_days_old, results_per_page=50, **kw: (
+            make_postings(
+                12, where, what,
+                skills_text="SQL Excel Python",
+                prefix="realtool", salary_min=700000,
+                salary_max=1000000, currency="INR",
+            ),
+            [],
+        ),
+    )
+
+    class WrongToolResponse:
+        tool_calls = [{"name": "other_tool", "args": {"what": "ignored"}}]
+
+    class PartialNoneResponse:
+        tool_calls = [{
+            "name": "search_jobs_adzuna",
+            "args": {
+                "what": "Data Analyst",
+                "where": None,
+                "country_code": None,
+                "max_days_old": None,
+                "target_postings": 12,
+            },
+        }]
+
+    class StrictBindChat:
+        def __init__(self):
+            self.bind_calls = []
+            self.prompts = []
+
+        def bind_tools(self, tools, **kwargs):
+            self.bind_calls.append(dict(kwargs))
+            if kwargs.get("tool_choice") == "any":
+                raise ValueError("tool_choice=any unsupported")
+            return self
+
+        def invoke(self, prompt):
+            self.prompts.append(prompt)
+            if len(self.prompts) == 1:
+                return WrongToolResponse()
+            return PartialNoneResponse()
+
+    chat = StrictBindChat()
+    graph = build_graph(
+        llm_factory=fake_factory,
+        tool_llm_factory=lambda: chat,
+        search_fn=None,
+        checkpointer=InMemorySaver(),
+        store=InMemoryStore(),
+    )
+    result = graph.invoke(
+        initial_state("Data Analyst, Bangalore"), config_for("toolnone")
+    )
+    assert chat.bind_calls == [{"tool_choice": "any"}, {}]
+    assert len(chat.prompts) == 2
+    brief = result.get("market_brief")
+    assert brief is not None
+    assert result["aggregated_metrics"]["relevant_count"] == 12
+    assert not any(
+        "search_jobs_adzuna tool call failed" in note or "no usable" in note
+        for note in brief.run_notes.assumptions_and_limitations
+    )
+
+
+def test_brief_prompt_instructs_clean_currency_and_percentage_formatting():
+    from talent_scout.prompts import brief_prompt
+
+    prompt = brief_prompt('{"relevant_count": 10}', '{"role": "Data Analyst"}')
+    assert "comma-separated whole units" in prompt
+    assert "no trailing '.0'" in prompt
+    assert "12.2%" in prompt
+

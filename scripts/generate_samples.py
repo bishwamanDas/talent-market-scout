@@ -34,7 +34,7 @@ from langgraph.types import Command  # noqa: E402
 
 from talent_scout.analytics import dedupe_postings  # noqa: E402
 from talent_scout.config import get_settings  # noqa: E402
-from talent_scout.graph import build_graph  # noqa: E402
+from talent_scout.graph import _checkpoint_serde, build_graph  # noqa: E402
 from talent_scout.rendering import render_markdown  # noqa: E402
 
 FIXTURE_PATH = REPO_ROOT / "tests" / "fixtures" / "adzuna_sample.json"
@@ -192,7 +192,7 @@ def run_sample(request, answers, out_dir, mode="fixture"):
         graph = build_graph(
             llm_factory=failing_llm_factory,
             search_fn=fixture_search_fn,
-            checkpointer=InMemorySaver(),
+            checkpointer=InMemorySaver(serde=_checkpoint_serde()),
             store=InMemoryStore(),
         )
     elif mode == "live":

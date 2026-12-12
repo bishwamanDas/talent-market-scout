@@ -663,7 +663,7 @@ def build_graph(*, llm_factory=None, tool_llm_factory=None, search_fn=None,
             chat = tool_llm_factory() if tool_llm_factory else _default_tool_llm()
             try:
                 bound = chat.bind_tools([search_jobs_adzuna], tool_choice="any")
-            except TypeError:
+            except (TypeError, ValueError, NotImplementedError):
                 bound = chat.bind_tools([search_jobs_adzuna])
         except Exception as exc:
             return [], [f"Tool-calling LLM unavailable; using direct search fallback: {exc}"]
@@ -681,14 +681,13 @@ def build_graph(*, llm_factory=None, tool_llm_factory=None, search_fn=None,
             raw_calls = getattr(response, "tool_calls", None)
             if raw_calls is None and isinstance(response, dict):
                 raw_calls = response.get("tool_calls")
-            return [
-                c
-                for c in (raw_calls or [])
-                if isinstance(
-                    c.get("args") if isinstance(c, dict) else getattr(c, "args", None),
-                    dict,
-                )
-            ]
+            usable: list[Any] = []
+            for call in raw_calls or []:
+                name = call.get("name") if isinstance(call, dict) else getattr(call, "name", None)
+                args = call.get("args") if isinstance(call, dict) else getattr(call, "args", None)
+                if name in (None, "", "search_jobs_adzuna") and isinstance(args, dict):
+                    usable.append(call)
+            return usable
 
         try:
             response = bound.invoke(prompt)
@@ -717,8 +716,9 @@ def build_graph(*, llm_factory=None, tool_llm_factory=None, search_fn=None,
             args = call.get("args") if isinstance(call, dict) else getattr(call, "args", None)
             if not isinstance(args, dict):
                 continue
+            clean_args = {k: v for k, v in args.items() if v is not None}
             try:
-                out = search_jobs_adzuna.invoke({**defaults, **args})
+                out = search_jobs_adzuna.invoke({**defaults, **clean_args})
             except Exception as exc:
                 warnings.append(f"search_jobs_adzuna tool call failed: {exc}")
                 continue
