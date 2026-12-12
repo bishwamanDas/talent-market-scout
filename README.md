@@ -15,7 +15,7 @@ flowchart TD
     route1 -- no --> plan
     plan --> route2{"route_after_plan<br/>confirm_plan?"}
     route2 -- yes --> confirm["confirm_plan<br/>interrupt: plan_approval"]
-    confirm -- "Command(resume=edited plan)" --> fetch["fetch<br/>Adzuna search per title variant"]
+    confirm -- "Command(resume=edited plan)" --> fetch["fetch<br/>bind_tools -> search_jobs_adzuna"]
     route2 -- no --> fetch
     fetch --> route3{"route_after_fetch<br/>fewer than 10 postings?"}
     route3 -- yes, attempts left --> broaden["broaden<br/>widen max_days_old, fetch again"]
@@ -47,6 +47,8 @@ Key design points:
 
 - **Interrupts, not prompts-in-the-loop.** Clarification and plan approval use LangGraph `interrupt()`; the caller resumes with `Command(resume=...)`. The same graph therefore drives the CLI, the API, and tests identically.
 - **Parallel batching.** After fetching, `route_after_fetch` fans out with `Send` — one `analyse_batch` task per chunk of `BATCH_SIZE = 25` postings. Extractions merge into `batch_analyses` with an `operator.add` reducer, so 200+ postings analyse in parallel branches that join at `aggregate_and_brief`.
+- **Real tool calling.** `fetch`/`broaden` bind the `@tool search_jobs_adzuna` to the chat model (`chat.bind_tools([search_jobs_adzuna])`), so the model chooses the tool arguments (`what`, `where`, `country_code`, `max_days_old`, `page`, `target_postings`); the graph executes `search_jobs_adzuna.invoke(tool_call["args"])` and collects the returned postings. The tool itself pages through Adzuna when `target_postings > 50`. When no tool-capable LLM is configured (offline/test mode with an injected `search_fn`) or the model returns too few postings to reach `target_postings`, the deterministic `fetch_adzuna_postings` loop tops the set up per title variant.
+- **Resilient structured calls.** The default LLM factory wraps structured output in `.with_retry(stop_after_attempt=3)` and, when `FALLBACK_PROVIDER`/`FALLBACK_MODEL` are configured with an API key, `.with_fallbacks([...])` to that provider — before the deterministic builders ever engage.
 - **Broaden loop.** If deduplication leaves fewer than `MIN_POSTINGS_THRESHOLD = 10` postings, the graph widens `max_days_old` and fetches again, at most `MAX_BROADEN_ATTEMPTS = 2` times, recording each attempt in `assumptions`.
 - **Cross-thread memory vs checkpoints.** The checkpointer (SQLite file locally) stores per-thread state so interrupts can resume. The LangGraph `Store` holds cross-thread preferences keyed `("preferences", user_id)` / `"prefs"` — currently the user's currency, reused on their next run.
 - **Every number traceable.** `aggregate_metrics()` computes counts, recency (relative to the newest posting in the set, never the wall clock), employer and skill frequencies, and salary percentiles/min/max in plain Python. The brief LLM receives that metrics dict as `METRICS_JSON` and is instructed to use those figures only; each `Insight` carries the `posting_count` its claim rests on. If the LLM is unavailable, deterministic fallback builders produce the same schemas from the same metrics.
@@ -82,7 +84,7 @@ cp .env.example .env   # then fill in your keys
 export PYTHONPATH=src
 ```
 
-Set `GOOGLE_API_KEY` (default `LLM_PROVIDER=gemini`), `ANTHROPIC_API_KEY`, or `OPENAI_API_KEY` for the chosen provider, plus `ADZUNA_APP_ID` / `ADZUNA_APP_KEY`. Keys are read from `.env` only — never hardcode them, never commit `.env`.
+Set `GOOGLE_API_KEY` (default `LLM_PROVIDER=gemini`), `ANTHROPIC_API_KEY`, or `OPENAI_API_KEY` for the chosen provider, plus `ADZUNA_APP_ID` / `ADZUNA_APP_KEY`. Optionally set `FALLBACK_PROVIDER` / `FALLBACK_MODEL` (with that provider's key) for structured-call fallback. Keys are read from `.env` only — never hardcode them, never commit `.env`.
 
 Run the tests:
 

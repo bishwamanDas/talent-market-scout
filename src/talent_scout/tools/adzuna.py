@@ -214,18 +214,44 @@ def search_jobs_adzuna(
         if not app_id or not app_key:
             return json.dumps({"postings": [], "warnings": [_MISSING_CREDS], "error": _MISSING_CREDS})
 
-        postings, warnings = _fetch_page(
-            country_code,
-            what,
-            where,
-            page,
-            max_days_old,
-            results_per_page=results_per_page,
-            app_id=app_id,
-            app_key=app_key,
-        )
-        if target_postings is not None and target_postings >= 0:
+        per_page = results_per_page or PAGE_SIZE
+        if target_postings is not None and target_postings > per_page:
+            # Multi-page: keep paging from the requested page until the
+            # target is met or Adzuna returns a short/empty page.
+            postings, warnings = [], []
+            current_page = page
+            while len(postings) < target_postings and current_page - page < MAX_PAGES:
+                batch, page_warnings = _fetch_page(
+                    country_code,
+                    what,
+                    where,
+                    current_page,
+                    max_days_old,
+                    results_per_page=per_page,
+                    app_id=app_id,
+                    app_key=app_key,
+                )
+                warnings.extend(page_warnings)
+                if not batch:
+                    break
+                postings.extend(batch)
+                current_page += 1
+                if len(batch) < per_page:
+                    break
             postings = postings[:target_postings]
+        else:
+            postings, warnings = _fetch_page(
+                country_code,
+                what,
+                where,
+                page,
+                max_days_old,
+                results_per_page=results_per_page,
+                app_id=app_id,
+                app_key=app_key,
+            )
+            if target_postings is not None and target_postings >= 0:
+                postings = postings[:target_postings]
         error = warnings[-1] if not postings and warnings else None
         return json.dumps({"postings": postings, "warnings": warnings, "error": error})
     except Exception as exc:  # tool contract: always a JSON string, never an exception

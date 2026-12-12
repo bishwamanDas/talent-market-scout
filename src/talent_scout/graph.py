@@ -55,7 +55,7 @@ from .schemas import (
     RunNotes,
     SearchPlan,
 )
-from .tools.adzuna import fetch_adzuna_postings, infer_country_code
+from .tools.adzuna import fetch_adzuna_postings, infer_country_code, search_jobs_adzuna
 
 
 class ScoutState(TypedDict, total=False):
@@ -534,6 +534,31 @@ def build_graph(*, llm_factory=None, tool_llm_factory=None, search_fn=None,
 
     _llm_cache: dict[str, Any] = {}
 
+    def _build_chat(provider: str, model_name: str | None, key: str):
+        if provider in {"gemini", "google"}:
+            from langchain_google_genai import ChatGoogleGenerativeAI
+
+            return ChatGoogleGenerativeAI(model=model_name, google_api_key=key)
+        if provider == "anthropic":
+            from langchain_anthropic import ChatAnthropic
+
+            return ChatAnthropic(model=model_name, api_key=key)
+        if provider == "openai":
+            from langchain_openai import ChatOpenAI
+
+            return ChatOpenAI(model=model_name, api_key=key)
+        raise RuntimeError(f"Unsupported LLM provider '{provider}'")
+
+    def _default_tool_llm():
+        """Plain chat model for tool calling (no structured output binding)."""
+        settings = get_settings()
+        provider = (settings.llm_provider or "").strip().lower()
+        model_name = settings.llm_model or DEFAULT_MODELS.get(provider)
+        key = settings.api_key_for(provider)
+        if not key:
+            raise RuntimeError(f"No API key configured for LLM provider '{provider}'")
+        return _build_chat(provider, model_name, key)
+
     def _default_llm_factory(schema):
         name = getattr(schema, "__name__", str(schema))
         if name in _llm_cache:
@@ -544,21 +569,22 @@ def build_graph(*, llm_factory=None, tool_llm_factory=None, search_fn=None,
         key = settings.api_key_for(provider)
         if not key:
             raise RuntimeError(f"No API key configured for LLM provider '{provider}'")
-        if provider in {"gemini", "google"}:
-            from langchain_google_genai import ChatGoogleGenerativeAI
-
-            chat = ChatGoogleGenerativeAI(model=model_name, google_api_key=key)
-        elif provider == "anthropic":
-            from langchain_anthropic import ChatAnthropic
-
-            chat = ChatAnthropic(model=model_name, api_key=key)
-        elif provider == "openai":
-            from langchain_openai import ChatOpenAI
-
-            chat = ChatOpenAI(model=model_name, api_key=key)
-        else:
-            raise RuntimeError(f"Unsupported LLM provider '{provider}'")
-        runnable = chat.with_structured_output(schema)
+        # Retry transient/malformed-output failures up to 3 attempts; if a
+        # distinct fallback provider is configured AND keyed, delegate to it
+        # rather than failing the run.
+        runnable = _build_chat(provider, model_name, key).with_structured_output(schema)
+        runnable = runnable.with_retry(stop_after_attempt=3)
+        fallback_provider = (settings.fallback_provider or "").strip().lower()
+        fallback_key = settings.api_key_for(fallback_provider) if fallback_provider else None
+        fallback_model = settings.fallback_model or DEFAULT_MODELS.get(fallback_provider)
+        if fallback_provider and fallback_provider != provider and fallback_key and fallback_model:
+            try:
+                fallback = _build_chat(
+                    fallback_provider, fallback_model, fallback_key
+                ).with_structured_output(schema)
+                runnable = runnable.with_fallbacks([fallback])
+            except Exception:
+                pass  # a broken fallback must not break the primary model
         _llm_cache[name] = runnable
         return runnable
 
@@ -602,11 +628,82 @@ def build_graph(*, llm_factory=None, tool_llm_factory=None, search_fn=None,
         except Exception:
             pass
 
+    def _tool_call_search(plan: SearchPlan, days: int) -> tuple[list[dict], list[str]]:
+        """Let the model decide tool arguments via bind_tools; execute them.
+
+        Returns ([], [warning]) whenever no tool-capable LLM is configured or
+        the model emits no usable tool calls, so callers fall back to the
+        deterministic search_fn path.
+        """
+        try:
+            chat = tool_llm_factory() if tool_llm_factory else _default_tool_llm()
+            bound = chat.bind_tools([search_jobs_adzuna])
+        except Exception as exc:
+            return [], [f"Tool-calling LLM unavailable; using direct search fallback: {exc}"]
+        variants = plan.title_variants or [plan.location]
+        prompt = (
+            "Search for job postings to gather market evidence. "
+            f"Title variants: {variants}. Location: {plan.location}. "
+            f"Country code: {plan.country_code}. max_days_old: {days}. "
+            f"Target: {plan.target_postings} postings. "
+            "Call search_jobs_adzuna with explicit what/where/country_code/"
+            "max_days_old/target_postings (and page when paging) arguments."
+        )
+        try:
+            response = bound.invoke(prompt)
+        except Exception as exc:
+            return [], [f"Tool-calling search failed; using direct search fallback: {exc}"]
+        calls = getattr(response, "tool_calls", None)
+        if calls is None and isinstance(response, dict):
+            calls = response.get("tool_calls")
+        postings: list[dict] = []
+        warnings: list[str] = []
+        defaults = {
+            "what": variants[0],
+            "where": plan.location,
+            "country_code": plan.country_code,
+            "max_days_old": days,
+            "target_postings": plan.target_postings,
+            "page": 1,
+            "results_per_page": 50,
+        }
+        for call in calls or []:
+            args = call.get("args") if isinstance(call, dict) else getattr(call, "args", None)
+            if not isinstance(args, dict):
+                continue
+            try:
+                out = search_jobs_adzuna.invoke({**defaults, **args})
+            except Exception as exc:
+                warnings.append(f"search_jobs_adzuna tool call failed: {exc}")
+                continue
+            try:
+                payload = json.loads(out) if isinstance(out, str) else out
+            except Exception:
+                continue
+            if isinstance(payload, dict):
+                postings.extend(p for p in payload.get("postings") or [] if isinstance(p, dict))
+                warnings.extend(str(w) for w in payload.get("warnings") or [])
+                if payload.get("error"):
+                    warnings.append(str(payload["error"]))
+        if not postings:
+            warnings.append(
+                "LLM emitted no usable search_jobs_adzuna tool calls; "
+                "using direct search fallback."
+            )
+        return postings, warnings
+
     def _search_all(plan: SearchPlan, max_days_old: int | None = None) -> tuple[list[dict], list[str]]:
-        fn = search_fn or _default_search_fn
         days = int(max_days_old if max_days_old is not None else plan.max_days_old)
         raw: list[dict] = []
         warnings: list[str] = []
+        # Real tool calling first (production path). Skipped entirely when a
+        # search_fn is injected (offline/test mode); if the model path yields
+        # too little, the deterministic loop below tops postings up.
+        if search_fn is None:
+            raw, warnings = _tool_call_search(plan, days)
+            if len(raw) >= int(plan.target_postings or 0):
+                return raw, warnings
+        fn = search_fn or _default_search_fn
         for variant in plan.title_variants or [plan.location]:
             try:
                 result = fn(

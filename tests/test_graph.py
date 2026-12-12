@@ -534,3 +534,201 @@ def test_store_remembers_currency_across_threads():
     intake = state.values["intake"]
     currency = intake.target_currency if hasattr(intake, "target_currency") else intake.get("target_currency")
     assert currency == "EUR"
+
+
+# ---------------------------------------------------------------------------
+# Real tool-calling path (bind_tools) and default LLM retry/fallback wiring
+# ---------------------------------------------------------------------------
+
+def test_fetch_uses_bind_tools_and_executes_search_tool(monkeypatch):
+    import talent_scout.graph as graph_module
+
+    calls = []
+
+    class FakeTool:
+        def invoke(self, args):
+            calls.append(dict(args))
+            return json.dumps({
+                "postings": make_postings(
+                    12, "Bangalore, India", "Data Analyst",
+                    skills_text="SQL Excel Python Tableau Power BI",
+                    prefix="toolanalyst", salary_min=700000,
+                    salary_max=1000000, currency="INR",
+                ),
+                "warnings": [],
+                "error": None,
+            })
+
+    fake_tool = FakeTool()
+    monkeypatch.setattr(graph_module, "search_jobs_adzuna", fake_tool)
+
+    class FakeResponse:
+        tool_calls = [{
+            "name": "search_jobs_adzuna",
+            "args": {
+                "what": "Data Analyst", "where": "Bangalore, India",
+                "country_code": "in", "max_days_old": 30,
+                "target_postings": 12, "page": 1, "results_per_page": 50,
+            },
+        }]
+
+    class FakeToolChat:
+        def __init__(self):
+            self.bound_tools = None
+            self.prompts = []
+
+        def bind_tools(self, tools):
+            self.bound_tools = list(tools)
+            return self
+
+        def invoke(self, prompt):
+            self.prompts.append(prompt)
+            return FakeResponse()
+
+    chat = FakeToolChat()
+    graph = build_graph(
+        llm_factory=fake_factory,
+        tool_llm_factory=lambda: chat,
+        search_fn=None,
+        checkpointer=InMemorySaver(),
+        store=InMemoryStore(),
+    )
+    result = graph.invoke(
+        initial_state("Data Analyst, Bangalore"), config_for("toolcall")
+    )
+    assert chat.bound_tools == [fake_tool]
+    assert chat.prompts and "search_jobs_adzuna" in chat.prompts[0]
+    assert calls and calls[0]["what"] == "Data Analyst"
+    assert calls[0]["country_code"] == "in"
+    assert result.get("market_brief") is not None
+    assert result["aggregated_metrics"]["relevant_count"] == 12
+
+
+def test_default_llm_factory_retries_then_falls_back(monkeypatch):
+    import types
+
+    import talent_scout.graph as graph_module
+
+    primary_attempts = []
+    fallback_calls = []
+
+    class _Retry:
+        def __init__(self, inner, attempts):
+            self.inner, self.attempts = inner, attempts
+
+        def invoke(self, prompt):
+            last = None
+            for _ in range(self.attempts):
+                try:
+                    return self.inner.invoke(prompt)
+                except Exception as exc:  # noqa: BLE001 - test double
+                    last = exc
+            raise last
+
+        def with_fallbacks(self, fallbacks):
+            return _Fallback(self, fallbacks[0])
+
+    class _Fallback:
+        def __init__(self, primary, fallback):
+            self.primary, self.fallback = primary, fallback
+
+        def invoke(self, prompt):
+            try:
+                return self.primary.invoke(prompt)
+            except Exception:  # noqa: BLE001 - test double mirrors LangChain
+                return self.fallback.invoke(prompt)
+
+    class _PrimaryRunnable:
+        def invoke(self, prompt):
+            primary_attempts.append(prompt)
+            raise RuntimeError("primary unavailable")
+
+        def with_retry(self, stop_after_attempt=1):
+            return _Retry(self, stop_after_attempt)
+
+    def _fallback_result(schema):
+        fallback_calls.append(schema.__name__)
+        if schema.__name__ == "IntakeAssessment":
+            return IntakeAssessment(
+                intake=IntakeData(
+                    role="Fallback-Sourced Analyst", location="Bangalore",
+                    country_code="in",
+                ),
+                is_ambiguous=False,
+            )
+        if schema.__name__ == "SearchPlan":
+            return SearchPlan(
+                title_variants=["Data Analyst"], location="Bangalore",
+                country_code="in", max_days_old=30, target_postings=12,
+            )
+        if schema.__name__ == "BatchResult":
+            return BatchResult(postings=[])
+        return BriefCore(
+            summary="Fallback provider brief.",
+            insights=[Insight(
+                title="Demand", detail="Fallback insight.",
+                confidence="Low", posting_count=1,
+            )],
+            recommendations=Recommendations(
+                suggested_job_title="Data Analyst",
+                salary_band="Not disclosed in fetched postings",
+            ),
+            hiring_outlook=HiringOutlook(label="Competitive", reason="Fallback."),
+        )
+
+    class _FallbackRunnable:
+        def __init__(self, schema):
+            self.schema = schema
+
+        def invoke(self, prompt):
+            return _fallback_result(self.schema)
+
+    class _FakeChat:
+        _primary = True
+
+        def __init__(self, model=None, **kwargs):
+            self.model = model
+
+        def with_structured_output(self, schema):
+            if self._primary:
+                return _PrimaryRunnable()
+            return _FallbackRunnable(schema)
+
+    class _FakePrimaryChat(_FakeChat):
+        _primary = True
+
+    class _FakeFallbackChat(_FakeChat):
+        _primary = False
+
+    monkeypatch.setitem(
+        sys.modules, "langchain_openai",
+        types.SimpleNamespace(ChatOpenAI=_FakePrimaryChat),
+    )
+    monkeypatch.setitem(
+        sys.modules, "langchain_anthropic",
+        types.SimpleNamespace(ChatAnthropic=_FakeFallbackChat),
+    )
+    settings = types.SimpleNamespace(
+        llm_provider="openai", llm_model="gpt-test",
+        fallback_provider="anthropic", fallback_model="claude-test",
+        adzuna_app_id=None, adzuna_app_key=None,
+        checkpoint_db="talent_scout.db",
+        api_key_for=lambda provider: "test-key",
+    )
+    monkeypatch.setattr(graph_module, "get_settings", lambda: settings)
+
+    graph = build_graph(
+        search_fn=default_search,
+        checkpointer=InMemorySaver(),
+        store=InMemoryStore(),
+    )
+    result = graph.invoke(
+        initial_state("Data Analyst, Bangalore"), config_for("retryfallback")
+    )
+    assert len(primary_attempts) >= 3  # with_retry(stop_after_attempt=3) ran
+    assert fallback_calls  # with_fallbacks delegated to the fallback provider
+    assert result["intake"].role == "Fallback-Sourced Analyst"
+    assert not any(
+        "LLM intake unavailable" in a for a in (result.get("assumptions") or [])
+    )
+    assert result.get("market_brief") is not None
