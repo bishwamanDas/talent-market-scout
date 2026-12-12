@@ -340,7 +340,8 @@ def salary_midpoint_annual(posting: Mapping[str, Any], target_ccy: str) -> float
     if not values:
         return None
     midpoint = sum(values) / len(values)
-    if midpoint <= 0 or midpoint > 3_000_000:
+    usd_equiv = convert_amount(midpoint, target_ccy, "USD")
+    if midpoint <= 0 or usd_equiv > 3_000_000:
         return None
     return float(midpoint)
 

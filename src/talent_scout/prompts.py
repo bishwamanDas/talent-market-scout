@@ -97,11 +97,11 @@ def search_plan_prompt(intake_json: str) -> str:
     return (
         "You turn structured intake data into a job-search plan.\n"
         "Rules:\n"
-        "- title_variants: 1 to 6 close title spellings/synonyms a job board "
+        "- title_variants: 1 to 2 close title spellings/synonyms a job board "
         "would list for this role (vary seniority wording only if intake says so).\n"
         "- location and country_code: copy from intake; keep a city/state "
         "exactly as given rather than guessing a nearby city.\n"
-        "- max_days_old defaults to 30 and target_postings to 80 unless the "
+        "- max_days_old defaults to 30 and target_postings to 50 unless the "
         "intake implies otherwise.\n"
         "Reply with a single JSON object with keys title_variants, location, "
         "country_code, max_days_old, target_postings.\n"

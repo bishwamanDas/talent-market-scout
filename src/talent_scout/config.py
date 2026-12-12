@@ -7,7 +7,7 @@ from functools import lru_cache
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_MODELS: dict[str, str] = {
-    "gemini": "gemini-2.5-flash",
+    "gemini": "gemini-3.5-flash-lite",
     "anthropic": "claude-sonnet-4-20250514",
     "openai": "gpt-4o-mini",
 }
@@ -37,6 +37,23 @@ FX_RATES_TO_USD: dict[str, float] = {
     "JPY": 0.0066,
     "AED": 0.27,
 }
+
+COUNTRY_CURRENCIES: dict[str, str] = {
+    "us": "USD",
+    "in": "INR",
+    "gb": "GBP",
+    "ca": "CAD",
+    "au": "AUD",
+    "de": "EUR",
+    "fr": "EUR",
+    "sg": "SGD",
+    "jp": "JPY",
+    "ae": "AED",
+}
+
+
+def default_currency_for_country(country_code: str | None) -> str:
+    return COUNTRY_CURRENCIES.get((country_code or "").strip().lower(), "USD")
 
 _PROVIDER_ENV_KEYS: dict[str, str] = {
     "gemini": "GOOGLE_API_KEY",

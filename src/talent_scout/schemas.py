@@ -41,7 +41,7 @@ class SearchPlan(BaseModel):
     location: str
     country_code: str
     max_days_old: int = 30
-    target_postings: int = 80
+    target_postings: int = 50
 
 
 class BatchExtraction(BaseModel):

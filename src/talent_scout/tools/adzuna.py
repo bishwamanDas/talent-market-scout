@@ -10,7 +10,7 @@ import time
 import httpx
 from langchain_core.tools import tool
 
-from talent_scout.config import MAX_PAGES, PAGE_SIZE, get_settings
+from talent_scout.config import COUNTRY_CURRENCIES, MAX_PAGES, PAGE_SIZE, get_settings
 
 # Cities before countries: a generic hint such as "uk" must not win over a
 # city, and "australia" must not be misread by shorter generic substrings.
@@ -51,7 +51,7 @@ def infer_country_code(location: str) -> str:
     return "us"
 
 
-def _normalize_result(raw: dict) -> dict:
+def _normalize_result(raw: dict, default_currency: str | None = None) -> dict:
     def _display_name(value: object) -> str:
         # Adzuna nests {"display_name": ...}; tolerate a flat string too.
         if isinstance(value, dict):
@@ -80,7 +80,7 @@ def _normalize_result(raw: dict) -> dict:
         "description": raw.get("description") or "",
         "salary_min": _to_float(raw.get("salary_min")),
         "salary_max": _to_float(raw.get("salary_max")),
-        "salary_currency": raw.get("salary_currency") or raw.get("salaryCurrency"),
+        "salary_currency": raw.get("salary_currency") or raw.get("salaryCurrency") or default_currency,
         "salary_period": raw.get("salary_period") or raw.get("salaryPeriod"),
         "created": raw.get("created") or "",
         "redirect_url": raw.get("redirect_url") or "",
@@ -132,7 +132,12 @@ def _fetch_page(
                     results = payload.get("results", []) if isinstance(payload, dict) else []
                     if not isinstance(results, list):
                         results = []
-                    return [_normalize_result(r) for r in results if isinstance(r, dict)], warnings
+                    default_currency = COUNTRY_CURRENCIES.get((country_code or "").strip().lower())
+                    return [
+                        _normalize_result(r, default_currency=default_currency)
+                        for r in results
+                        if isinstance(r, dict)
+                    ], warnings
 
                 message = f"Adzuna request failed (page {page}, attempt {attempt + 1}/3): HTTP {status}"
                 if (status == 429 or 500 <= status < 600) and attempt < 2:

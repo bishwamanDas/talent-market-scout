@@ -23,6 +23,7 @@ import uuid
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
@@ -166,9 +167,27 @@ def _postings_analysed(result, metrics) -> int:
     return len(result.get("deduped_postings") or [])
 
 
+def _match_answers(questions: list[str], answers: Any, offset: int) -> tuple[list[str], int]:
+    if isinstance(answers, dict):
+        matched: list[str] = []
+        for q in questions:
+            ql = q.lower()
+            picked = ""
+            for key, val in answers.items():
+                if str(key).lower() in ql:
+                    picked = str(val)
+                    break
+            matched.append(picked)
+        return matched, offset
+    remaining = list(answers)[offset:]
+    round_answers = [str(a) for a in remaining[: len(questions)]]
+    round_answers = (round_answers + [""] * len(questions))[: len(questions)]
+    return round_answers, offset + len(round_answers)
+
+
 def run_sample(request, answers, out_dir, mode="fixture"):
     """Run one sample request and write brief.json / brief.md / qa_transcript.md."""
-    answers = list(answers or [])
+    answers = dict(answers) if isinstance(answers, dict) else list(answers or [])
     if mode == "fixture":
         graph = build_graph(
             llm_factory=failing_llm_factory,
@@ -223,15 +242,7 @@ def run_sample(request, answers, out_dir, mode="fixture"):
                 or payload.get("clarifying_questions")
                 or []
             )
-            if answer_index < len(answers):
-                # Answers may be one flat list for the (single) clarification
-                # round, which is how the samples below are specified.
-                remaining = answers[answer_index:]
-                round_answers = [str(a) for a in remaining[: len(questions)]]
-                answer_index += len(round_answers)
-            else:
-                round_answers = [""] * len(questions)
-            round_answers = (round_answers + [""] * len(questions))[: len(questions)]
+            round_answers, answer_index = _match_answers(questions, answers, answer_index)
             seen_clarifications.append((questions, round_answers))
             resume = round_answers
         else:
@@ -353,7 +364,15 @@ def main(argv=None) -> int:
     print(f"Wrote {clear_dir}")
     ambiguous_dir = run_sample(
         "Engineer, Texas",
-        ["Software engineer", "Mid-level", "Austin, Texas"],
+        {
+            "discipline": "Software engineer",
+            "role": "Software engineer",
+            "senior": "Mid-level",
+            "level": "Mid-level",
+            "city": "Austin, Texas",
+            "texas": "Austin, Texas",
+            "where": "Austin, Texas",
+        },
         samples_dir / "ambiguous_engineer_texas",
         mode=args.mode,
     )

@@ -4,4 +4,4 @@
 
 No clarifying questions — the request was clear.
 
-Source: fixture mode (local tests/fixtures/adzuna_sample.json + deterministic fallback, no live LLM or Adzuna calls) — 12 postings analysed.
+Source: live mode (Adzuna search + configured LLM) — 50 postings analysed.

@@ -4,11 +4,9 @@
 
 ## Clarifying questions
 
-1. Q: What specific role title should I search for (for example, Software Engineer or Data Analyst)?
+1. Q: What specific type of engineering role are you hiring for (e.g., Software, Mechanical, Civil)?
    A: Software engineer
-2. Q: What seniority level is expected (for example, Mid-level or Senior)?
-   A: Mid-level
-3. Q: Which city in Texas should I focus on, or should I search the whole state / remote?
+2. Q: Do you have a specific city in Texas in mind, or are you looking for candidates across the entire state or remote within Texas?
    A: Austin, Texas
 
-Source: fixture mode (local tests/fixtures/adzuna_sample.json + deterministic fallback, no live LLM or Adzuna calls) — 12 postings analysed.
+Source: live mode (Adzuna search + configured LLM) — 24 postings analysed.

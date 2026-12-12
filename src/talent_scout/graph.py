@@ -32,6 +32,7 @@ from .config import (
     DEFAULT_MODELS,
     MAX_BROADEN_ATTEMPTS,
     MIN_POSTINGS_THRESHOLD,
+    default_currency_for_country,
     get_settings,
 )
 from .prompts import (
@@ -266,7 +267,7 @@ def _fallback_plan(intake: IntakeData) -> SearchPlan:
         location=intake.location,
         country_code=(intake.country_code or infer_country_code(intake.location)).lower(),
         max_days_old=30,
-        target_postings=80,
+        target_postings=50,
     )
 
 
@@ -646,8 +647,8 @@ def build_graph(*, llm_factory=None, tool_llm_factory=None, search_fn=None,
             f"Title variants: {variants}. Location: {plan.location}. "
             f"Country code: {plan.country_code}. max_days_old: {days}. "
             f"Target: {plan.target_postings} postings. "
-            "Call search_jobs_adzuna with explicit what/where/country_code/"
-            "max_days_old/target_postings (and page when paging) arguments."
+            "Call search_jobs_adzuna once (or at most twice if variants differ significantly) "
+            "with explicit what/where/country_code/max_days_old/target_postings/page arguments."
         )
         try:
             response = bound.invoke(prompt)
@@ -701,7 +702,7 @@ def build_graph(*, llm_factory=None, tool_llm_factory=None, search_fn=None,
         # too little, the deterministic loop below tops postings up.
         if search_fn is None:
             raw, warnings = _tool_call_search(plan, days)
-            if len(raw) >= int(plan.target_postings or 0):
+            if len(raw) >= MIN_POSTINGS_THRESHOLD:
                 return raw, warnings
         fn = search_fn or _default_search_fn
         for variant in plan.title_variants or [plan.location]:
@@ -902,7 +903,8 @@ def build_graph(*, llm_factory=None, tool_llm_factory=None, search_fn=None,
         deduped = list(state.get("deduped_postings") or [])
         analyses = list(state.get("batch_analyses") or [])
         target_currency = (
-            (intake.target_currency if intake else None) or "USD"
+            (intake.target_currency if intake else None)
+            or default_currency_for_country(intake.country_code if intake else "")
         )
         metrics = aggregate_metrics(deduped, analyses, target_currency=target_currency)
         prompt = brief_prompt(
@@ -952,9 +954,14 @@ def build_graph(*, llm_factory=None, tool_llm_factory=None, search_fn=None,
             ),
             assumptions_and_limitations=limitations,
         )
+        insights = list(core.insights or [])
+        for insight in insights:
+            title_l = (insight.title or "").lower()
+            kind = "pay" if ("pay" in title_l or "salary" in title_l or "comp" in title_l) else "postings"
+            insight.confidence = confidence_for_count(int(insight.posting_count or 0), kind=kind)  # type: ignore[assignment]
         brief = MarketBrief(
             summary=core.summary,
-            insights=list(core.insights or []),
+            insights=insights,
             recommendations=core.recommendations,
             hiring_outlook=core.hiring_outlook,
             run_notes=run_notes,

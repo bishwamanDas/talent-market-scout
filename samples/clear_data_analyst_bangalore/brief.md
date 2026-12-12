@@ -2,56 +2,56 @@
 
 ## Summary
 
-Market brief for Data Analyst roles in Bangalore, based on 12 relevant postings analysed from 12 fetched.
+Market analysis for Data Analyst in Bangalore shows 49 relevant postings out of 50 total fetched with 6 disclosed compensation figures.
 
 ## Insights
 
-### Demand (Medium confidence, 12 postings)
+### Top Skill Demand (Low confidence, 8 postings)
 
-12 relevant postings were analysed for Data Analyst roles in Bangalore (of 12 fetched after deduplication).
+Data Analysis is the most frequently requested skill appearing in 8 postings.
 
-### Pay (Medium confidence, 9 postings)
+### Salary Disclosure (Medium confidence, 6 postings)
 
-9 of 12 relevant postings disclosed salary (median USD 10,200 median annual salary (p25 8,700 - p75 11,400, based on 9 disclosed postings)).
+Compensation is disclosed in only 6 postings, representing 12.244897959183673 percent of relevant roles.
 
 ## Recommendations
 
 - **Suggested job title:** Data Analyst
-- **Salary band:** USD 10,200 median annual salary (p25 8,700 - p75 11,400, based on 9 disclosed postings)
-- **Top skills:** Excel, Python, SQL, Tableau, Power BI, pandas, PostgreSQL, Stakeholder
+- **Salary band:** INR 600000.0 - 1950000.0 annual
+- **Top skills:** Data Analysis, Data Science, Analytics, Artificial Intelligence, Data Analytics, Business Intelligence, Reporting, SQL, Data Governance, Data Modeling
 
 ## Hiring outlook
 
-**Competitive** — Demand looks competitive: 12 relevant postings were fetched for this search.
+**Competitive** — The market has a total of 49 relevant postings with a low salary disclosure percentage of 12.244897959183673 percent across 6 disclosed positions.
 
 ## Metrics
 
-- Postings fetched (after deduplication): 12
-- Relevant postings analysed: 12
-- Salary disclosed in 9 postings (75.0% of relevant), converted to USD.
-- Compensation (annual, USD): min 6,600, p25 8,700, median 10,200, p75 11,400, max 19,800 (n=9)
-- Recency (vs newest posting): last 7 days 4, last 14 days 3, last 30 days 5, older/unknown 0.
-- Top employers: AgriAnalytica (1), CloudScale Systems (1), DataKraft India (1), EdSpark Learning (1), FinEdge Technologies (1)
+- Postings fetched (after deduplication): 50
+- Relevant postings analysed: 49
+- Salary disclosed in 6 postings (12.2% of relevant), converted to INR.
+- Compensation (annual, INR): min 600,000, p25 1,100,000, median 1,275,000, p75 1,562,500, max 1,950,000 (n=6)
+- Recency (vs newest posting): last 7 days 16, last 14 days 17, last 30 days 16, older/unknown 0.
+- Top employers: Eurofins GSC IT DC (3), Euromonitor (2), HyrHub (2), IBM (2), Smiths Detection (2)
 - Top skills by posting share:
-  - Excel: 12 postings (100.0%)
-  - Python: 12 postings (100.0%)
-  - SQL: 12 postings (100.0%)
-  - Tableau: 9 postings (75.0%)
-  - Power BI: 8 postings (66.7%)
-  - pandas: 5 postings (41.7%)
-  - PostgreSQL: 1 posting (8.3%)
-  - Stakeholder: 1 posting (8.3%)
+  - Data Analysis: 8 postings (16.3%)
+  - Data Science: 6 postings (12.2%)
+  - Analytics: 5 postings (10.2%)
+  - Artificial Intelligence: 5 postings (10.2%)
+  - Data Analytics: 5 postings (10.2%)
+  - Business Intelligence: 4 postings (8.2%)
+  - Reporting: 4 postings (8.2%)
+  - SQL: 4 postings (8.2%)
+  - Data Governance: 3 postings (6.1%)
+  - Data Modeling: 3 postings (6.1%)
 
 ## Run notes
 
-- Postings fetched: 12
-- Postings analysed: 12
+- Postings fetched: 50
+- Postings analysed: 50
 - Confidence thresholds: high_postings=30, medium_postings=10, high_pay=15, medium_pay=5
 
 Assumptions and limitations:
 
-- LLM intake unavailable; used deterministic fallback parsing of the request.
-- LLM search planning unavailable; used deterministic fallback plan from intake.
-- LLM brief unavailable; deterministic fallback brief generated from computed metrics.
+- API warning: LLM emitted no usable search_jobs_adzuna tool calls; using direct search fallback.
 - Currency conversion uses static FX approximations, not live exchange rates.
 - Adzuna postings carry no reliable salary period; salaries are treated as annual unless a period is present.
