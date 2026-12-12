@@ -152,7 +152,7 @@ PYTHONPATH=src python scripts/generate_samples.py --mode live
 
 Live mode exits with code 2 and a clear error before running anything if the Adzuna or LLM credentials are missing from `.env`.
 
-Honest note on the committed samples: they were generated in **fixture mode**. Postings come from the local fixture (`tests/fixtures/adzuna_sample.json`, 24 invented postings), and the LLM factory deliberately raises so the graph's deterministic fallback builders drive intake, extraction, and the brief. The resulting `brief.json` files are fully schema-validated `MarketBrief` documents produced by the real graph code path — but their wording is template-generated fallback text, not live LLM narration, and the numbers describe the fixture postings, not today's job market.
+The committed samples in `samples/` were generated in **live mode** (`python scripts/generate_samples.py --mode live`) using real Adzuna postings and `gemini-3.5-flash-lite`: 49 relevant Bangalore Data Analyst postings (INR) and 23 relevant Austin Software Engineer postings (USD) after human-in-the-loop clarification. You can still use `--mode fixture` anytime to test deterministically offline without API keys.
 
 ## Known limitations
 
